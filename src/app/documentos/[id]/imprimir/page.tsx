@@ -197,6 +197,14 @@ function ImprimirContent() {
   );
   const ncfModificadoRef = ncfModificadoMatch ? ncfModificadoMatch[1].trim() : null;
 
+  // Limpiar etiquetas técnicas internas de auditoría/NCF para mostrar solo las notas comerciales dejadas por el usuario
+  const notasVisibles = (factura.notas || '')
+    .replace(
+      /\[(?:NCF_MODIFICADO|CODIGO_MODIFICACION|FECHA_MODIFICADO|NOTA CRÉDITO|CRÉDITO FISCAL|ANULADO)[^\]]*\]/gi,
+      '',
+    )
+    .trim();
+
   // DGII QR Code: Prioriza qr_url_dgii o genera fallback dinámico si hay código de seguridad
   const qrValue =
     factura.qr_url_dgii ||
@@ -565,6 +573,18 @@ function ImprimirContent() {
                 </div>
               </div>
             </div>
+
+            {/* 6. Notas y Observaciones Comerciales */}
+            {notasVisibles && (
+              <div className="p-3 bg-white border border-slate-200 border-l-4 border-l-[#0066B3] text-xs avoid-break">
+                <div className="text-[10px] font-black uppercase tracking-wider text-[#0066B3] mb-1">
+                  NOTAS / OBSERVACIONES:
+                </div>
+                <p className="text-slate-800 whitespace-pre-line leading-relaxed text-[11px] font-medium">
+                  {notasVisibles}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* 7. Official Compact Footer */}

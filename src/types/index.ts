@@ -272,6 +272,7 @@ export type ConvertirFacturaDto = {
   fecha_emision?: string;
   fecha_vencimiento?: string;
   aplica_itbis?: boolean;
+  notas?: string;
 };
 
 export type AnularDocumentoDto = {

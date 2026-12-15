@@ -30,6 +30,7 @@ const convertirSchema = z.object({
   fecha_emision: z.string().min(10, 'Fecha de emisión requerida'),
   fecha_vencimiento: z.string().optional(),
   aplica_itbis: z.boolean().default(true),
+  notas: z.string().optional(),
 });
 
 type ConvertirFormValues = z.infer<typeof convertirSchema>;
@@ -85,6 +86,7 @@ export function ConvertirModal({
           .toISOString()
           .split('T')[0],
         aplica_itbis: true,
+        notas: factura.notas || '',
       });
     }
   }, [factura, isOpen, reset, secuenciaData?.siguiente, refetchSecuencia]);
@@ -115,6 +117,7 @@ export function ConvertirModal({
         fecha_emision: data.fecha_emision,
         fecha_vencimiento: data.fecha_vencimiento || data.fecha_emision,
         aplica_itbis: !esProformaSubmit,
+        notas: data.notas !== undefined ? data.notas.trim() : undefined,
       });
 
       toast.success(
@@ -287,6 +290,28 @@ export function ConvertirModal({
             control={control}
             render={({ field }) => (
               <Input type="date" size="large" {...field} className="font-mono" />
+            )}
+          />
+        </div>
+
+        {/* Notas / Observaciones visibles en la Factura */}
+        <div>
+          <div className="h-5 flex items-center justify-between mb-1.5">
+            <label className="text-xs font-bold text-slate-700">
+              Notas u Observaciones de la Factura (Opcional)
+            </label>
+            <span className="text-[10px] text-slate-400">Visible en el documento impreso</span>
+          </div>
+          <Controller
+            name="notas"
+            control={control}
+            render={({ field }) => (
+              <Input.TextArea
+                {...field}
+                rows={2}
+                placeholder="Notas, condiciones de pago o comentarios visibles en la factura..."
+                className="text-xs font-medium"
+              />
             )}
           />
         </div>
