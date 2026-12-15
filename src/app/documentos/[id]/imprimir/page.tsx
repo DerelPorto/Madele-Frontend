@@ -595,6 +595,11 @@ function ImprimirContent() {
             <p className="text-slate-500">
               Teléfonos: {empresa?.telefonos?.join(' / ') || '809-560-3948 / 829-383-0017'} • Correo: {empresa?.correo || 'servicioalcliente@madeles.org'} • Comprobante comercial oficial
             </p>
+            {isEcf && !isNotaCredito && (
+              <p className="text-slate-500">
+                Información de pago • Cuenta empresarial Banco Popular • No. de cuenta: 788015931
+              </p>
+            )}
           </div>
         </div>
       </div>
