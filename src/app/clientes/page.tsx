@@ -3,19 +3,20 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Input, Tooltip } from 'antd';
+import { Button, Input, Tooltip, Popconfirm } from 'antd';
 import {
   PlusOutlined,
   SearchOutlined,
-  FileDoneOutlined,
   EditOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
 import { api } from '@/lib/api';
 import { ClienteModal } from '@/components/clientes/ClienteModal';
 import { EstadoCuentaDrawer } from '@/components/clientes/EstadoCuentaDrawer';
 import { CobroModal } from '@/components/documentos/CobroModal';
 import { MadeleLoader } from '@/components/ui/MadeleLoader';
-import { formatDOP, formatDate } from '@/lib/utils';
+import { useToast } from '@/providers/ToastProvider';
+import { showErrorAlert } from '@/lib/swal';
 import type { Cliente, Factura } from '@/lib/types';
 import {
   Users,
@@ -28,16 +29,32 @@ import {
 
 function ClientesContent() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [clienteToEdit, setClienteToEdit] = useState<Cliente | null>(null);
   const [selectedClienteForEstado, setSelectedClienteForEstado] = useState<Cliente | null>(null);
   const [facturaToCobrar, setFacturaToCobrar] = useState<Factura | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ['clientes'],
-    queryFn: () => api.getClientes({ limit: 100 }),
+  const { data, isLoading } = useQuery({
+    queryKey: ['clientes', { activo: true }],
+    queryFn: () => api.getClientes({ limit: 100, activo: true }),
   });
+
+  const handleDeleteCliente = async (cliente: Cliente) => {
+    try {
+      setDeletingId(cliente.id);
+      await api.deleteCliente(cliente.id);
+      toast.success(`Cliente "${cliente.nombre_razon_social}" eliminado del directorio.`);
+      queryClient.invalidateQueries({ queryKey: ['clientes'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+    } catch (err: any) {
+      await showErrorAlert(err, 'No se puede eliminar el cliente');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const filteredClientes = useMemo(() => {
     if (!data?.data) return [];
@@ -57,7 +74,7 @@ function ClientesContent() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6"
+      className="w-full space-y-6"
     >
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
@@ -207,6 +224,26 @@ function ClientesContent() {
                           Estado de Cuenta
                         </Button>
 
+                        <Popconfirm
+                          title="Eliminar datos del cliente"
+                          description="¿Estás seguro de que quieres eliminar los datos de este cliente?"
+                          okText="Sí, eliminar"
+                          cancelText="Cancelar"
+                          okButtonProps={{
+                            danger: true,
+                            loading: deletingId === cliente.id,
+                          }}
+                          onConfirm={() => handleDeleteCliente(cliente)}
+                        >
+                          <Tooltip title="Eliminar cliente">
+                            <Button
+                              danger
+                              icon={<DeleteOutlined />}
+                              loading={deletingId === cliente.id}
+                            />
+                          </Tooltip>
+                        </Popconfirm>
+
                         <Tooltip title="Editar cliente">
                           <Button
                             icon={<EditOutlined />}
@@ -214,7 +251,6 @@ function ClientesContent() {
                               setClienteToEdit(cliente);
                               setIsModalOpen(true);
                             }}
-                            shape="circle"
                           />
                         </Tooltip>
                       </div>

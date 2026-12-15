@@ -40,11 +40,14 @@ export const api = {
 
   // Dashboard & KPIs
   getDashboardKpis: clientApi.getDashboardKpis,
+  getResumenEconomico: clientApi.getResumenEconomico,
 
   // Servicios
   getServicios: clientApi.getServicios,
   getServicio: clientApi.getServicio,
   createServicio: clientApi.createServicio,
+  updateServicio: clientApi.updateServicio,
+  deleteServicio: clientApi.deleteServicio,
 
   // Configuración
   getDatosEmpresa: clientApi.getDatosEmpresa,

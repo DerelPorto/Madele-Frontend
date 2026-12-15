@@ -103,6 +103,7 @@ export function Badge({
 export function EstadoDgiiBadge({ estado }: { estado?: string | null }) {
   if (!estado) return null;
   const s = estado.toUpperCase().trim();
+  if (s === 'NO_APLICA') return null;
   if (s === 'ACEPTADO') {
     return (
       <Tag color="success" className="font-bold text-[10px] uppercase px-1.5 py-0 rounded m-0">

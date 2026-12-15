@@ -1,42 +1,39 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Tooltip } from 'antd';
-import { useDatosEmpresa, useDashboardKpis } from '@/services/clientMainService';
+import { useDatosEmpresa } from '@/services/clientMainService';
 import { useDemoAccess } from '@/providers/DemoAccessProvider';
 import { useSidebar } from '@/providers/SidebarProvider';
-import { formatDOP } from '@/lib/utils';
-import {
-  Menu,
-  PlusCircle,
-  Clock,
-  FileText,
-  Lock,
-} from 'lucide-react';
+import { Menu, Lock } from 'lucide-react';
 
 const routeTitles: Record<string, { title: string; subtitle: string }> = {
   '/': {
-    title: 'Panel Principal',
-    subtitle: 'Resumen ejecutivo de operaciones, ingresos y facturación',
+    title: 'Facturas por Cobrar',
+    subtitle: 'Control de cuentas pendientes ordenadas por antigüedad',
   },
   '/documentos': {
     title: 'Cotizaciones y Facturas',
-    subtitle: 'Gestión integral de documentos comerciales y comprobantes fiscales',
+    subtitle: 'Gestión integral de documentos comerciales, proformas y comprobantes fiscales',
   },
   '/documentos/nuevo': {
     title: 'Nuevo Documento',
-    subtitle: 'Emisión directa de cotización o factura con timbrado DGII',
+    subtitle: 'Emisión de cotización, factura proforma o comprobante fiscal DGII',
   },
   '/cobros': {
-    title: 'Recibos y Cobros',
-    subtitle: 'Control de pagos recibidos, saldos pendientes y recibos oficiales',
+    title: 'Cobros y Registros Económicos',
+    subtitle: 'Dashboard económico, resúmenes mensuales y anuales, y recibos de cobro',
   },
   '/clientes': {
     title: 'Directorio de Clientes',
     subtitle: 'Gestión de cartera, condiciones fiscales y estados de cuenta',
+  },
+  '/servicios': {
+    title: 'Catálogo de Servicios',
+    subtitle: 'Administración de servicios guardados, nombres y precios asignados',
   },
   '/secuencias-ncf': {
     title: 'Secuencias NCF y Lotes e-CF',
@@ -48,11 +45,7 @@ export function TopHeader() {
   const pathname = usePathname();
   const { lock, user } = useDemoAccess();
   const { data: empresa } = useDatosEmpresa();
-  const { data: kpis } = useDashboardKpis();
   const { isOpen, toggle } = useSidebar();
-
-  const totalPendiente = Number(kpis?.total_pendiente_cobro) || 0;
-  const cotizacionesActivas = kpis?.cantidad_cotizaciones_activas ?? 0;
 
   // Resolve current page title based on pathname
   let pageInfo = routeTitles[pathname];
@@ -60,7 +53,7 @@ export function TopHeader() {
     if (pathname.startsWith('/documentos/')) {
       pageInfo = {
         title: 'Detalle de Documento',
-        subtitle: 'Consulta, impresión y timbrado electrónico de comprobante',
+        subtitle: 'Consulta, impresión y gestión de documento comercial',
       };
     } else {
       pageInfo = {
@@ -77,15 +70,17 @@ export function TopHeader() {
         {/* Botón para abrir / conmutar el Menú Lateral */}
         <button
           onClick={toggle}
-          className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-bold transition-all duration-200 active:scale-95 group shadow-sm ${isOpen
-            ? 'bg-[#0066B3] text-white border-sky-400/40 shadow-md shadow-[#0066B3]/30'
-            : 'bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 border-slate-800 hover:border-sky-500/40'
-            }`}
+          className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-bold transition-all duration-200 active:scale-95 group shadow-sm ${
+            isOpen
+              ? 'bg-[#0066B3] text-white border-sky-400/40 shadow-md shadow-[#0066B3]/30'
+              : 'bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 border-slate-800 hover:border-sky-500/40'
+          }`}
           title={isOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
         >
           <Menu
-            className={`w-4 h-4 transition-transform group-hover:scale-110 ${isOpen ? 'text-white' : 'text-sky-400'
-              }`}
+            className={`w-4 h-4 transition-transform group-hover:scale-110 ${
+              isOpen ? 'text-white' : 'text-sky-400'
+            }`}
           />
         </button>
 
@@ -113,46 +108,15 @@ export function TopHeader() {
                 {pageInfo.title}
               </h1>
             </div>
-            <p className="text-[10px] text-slate-400 font-medium truncate max-w-[260px] md:max-w-[360px] mt-0.5">
+            <p className="text-[10px] text-slate-400 font-medium truncate max-w-[260px] md:max-w-[420px] mt-0.5">
               {pageInfo.subtitle}
             </p>
           </div>
         </Link>
       </div>
 
-      {/* Right: KPIs, Quick Actions & Lock Session */}
+      {/* Right: Usuario Activo & Bloquear Sesión (sin atajos ni resúmenes económicos) */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-        {/* KPI: Por Cobrar (Visible desde tablets) */}
-        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 text-xs">
-          <Clock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-          <span className="text-[11px] text-slate-400 font-medium">Por Cobrar:</span>
-          <span className="font-mono font-bold text-white text-xs">
-            {formatDOP(totalPendiente)}
-          </span>
-        </div>
-
-        {/* KPI: Cotizaciones Activas (Visible en pantallas grandes) */}
-        <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 text-xs">
-          <FileText className="w-3.5 h-3.5 text-[#0066B3] shrink-0" />
-          <span className="text-[11px] text-slate-400 font-medium">Cotizaciones:</span>
-          <span className="font-mono font-black text-white text-xs">
-            {cotizacionesActivas}
-          </span>
-        </div>
-
-        {/* Botón directo: Nuevo Documento */}
-        {pathname !== '/documentos/nuevo' && (
-          <Link
-            href="/documentos/nuevo"
-            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 bg-[#0066B3] hover:bg-[#004E8A] text-white font-black text-xs shadow-md border border-sky-400/30 active:scale-95 transition-all group"
-          >
-            <PlusCircle className="w-3.5 h-3.5 text-white group-hover:rotate-90 transition-transform" />
-            <span className="hidden sm:inline">Nuevo Documento</span>
-            <span className="sm:hidden">Nuevo</span>
-          </Link>
-        )}
-
-        {/* Usuario Activo */}
         {user && (
           <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 bg-slate-900 border border-slate-800 text-xs">
             <div className="w-5 h-5 rounded-full bg-[#0066B3] flex items-center justify-center text-white text-[10px] font-bold">
@@ -167,7 +131,6 @@ export function TopHeader() {
           </div>
         )}
 
-        {/* Bloquear / Cerrar Sesión */}
         <Tooltip title="Bloquear / Cerrar Sesión">
           <button
             onClick={lock}

@@ -150,15 +150,28 @@ function ConstructorContent() {
   }, [facturasData]);
 
   const tipoComprobanteWatch = watch('tipo_comprobante') || 'E31';
-  const { data: proximoNcf } = useProximoComprobante(tipoComprobanteWatch);
-
   const isE34 =
     watchModo === 'FACTURA_DIRECTA' && tipoComprobanteWatch === 'E34';
+  const isProforma =
+    watchModo === 'FACTURA_DIRECTA' && tipoComprobanteWatch === 'PROFORMA';
+
+  const { data: proximoNcf } = useProximoComprobante(
+    isProforma ? undefined : tipoComprobanteWatch,
+  );
 
   useEffect(() => {
     if (tipoParam === 'E34') {
       setValue('modo', 'FACTURA_DIRECTA');
       setValue('tipo_comprobante', 'E34');
+      setValue('aplica_itbis', true);
+    } else if (tipoParam === 'PROFORMA') {
+      setValue('modo', 'FACTURA_DIRECTA');
+      setValue('tipo_comprobante', 'PROFORMA');
+      setValue('aplica_itbis', false);
+    } else if (!tipoParam && tipoComprobanteWatch === 'PROFORMA') {
+      setValue('modo', 'COTIZACION');
+      setValue('tipo_comprobante', 'E31');
+      setValue('aplica_itbis', true);
     }
   }, [tipoParam, setValue]);
 
@@ -198,12 +211,17 @@ function ConstructorContent() {
   // Selected client details badge
   const selectedCliente = clientesData?.data?.find((c) => c.id === watchClienteId);
 
-  // Sync client's default voucher type
+  // Sync client's default voucher type (sin sobrescribir Proforma ni Nota de Crédito E34)
   useEffect(() => {
-    if (selectedCliente?.tipo_comprobante_defecto) {
+    const actual = getValues('tipo_comprobante');
+    if (
+      selectedCliente?.tipo_comprobante_defecto &&
+      actual !== 'E34' &&
+      actual !== 'PROFORMA'
+    ) {
       setValue('tipo_comprobante', selectedCliente.tipo_comprobante_defecto);
     }
-  }, [selectedCliente?.tipo_comprobante_defecto, setValue]);
+  }, [selectedCliente?.tipo_comprobante_defecto, setValue, getValues]);
 
   // Auto-cálculo de fecha de vencimiento (+30 días) al cambiar la fecha de emisión en cotizaciones
   const watchFechaEmision = watch('fecha_emision');
@@ -241,14 +259,14 @@ function ConstructorContent() {
     });
   }, [setValue, append]);
 
-  // Live Subtotal Calculation (ITBIS obligatorio 18%)
+  // Live Subtotal Calculation (Proforma exenta de ITBIS; Fiscal y Cotización aplican 18%)
   const subtotal = (watchDetalles || []).reduce((acc, row) => {
     const qty = Number(row?.cantidad) || 0;
     const price = Number(row?.precio_unitario) || 0;
     return acc + qty * price;
   }, 0);
 
-  const itbisMonto = Math.round(subtotal * 0.18 * 100) / 100;
+  const itbisMonto = isProforma ? 0 : Math.round(subtotal * 0.18 * 100) / 100;
   const totalCalculado = subtotal + itbisMonto;
 
   // Assistant Quick Add: 5% Imprevistos
@@ -284,7 +302,14 @@ function ConstructorContent() {
 
   const onSubmit = async (data: ConstructorFormValues) => {
     try {
-      if (data.modo === 'FACTURA_DIRECTA' && data.numero_comprobante?.trim()) {
+      const esProformaSubmit =
+        data.modo === 'FACTURA_DIRECTA' && data.tipo_comprobante === 'PROFORMA';
+
+      if (
+        data.modo === 'FACTURA_DIRECTA' &&
+        !esProformaSubmit &&
+        data.numero_comprobante?.trim()
+      ) {
         const validacion = validarNumeroComprobante(data.numero_comprobante);
         if (!validacion.valido) {
           await showErrorAlert(validacion.error, 'Comprobante DGII Inválido');
@@ -298,11 +323,13 @@ function ConstructorContent() {
         notasFinales = notasFinales ? `${metaE34}\n${notasFinales}` : metaE34;
       }
 
+      const aplicaItbisFinal = esProformaSubmit ? false : true;
+
       const payload: CreateFacturaInput = {
         estado: data.modo === 'COTIZACION' ? 'COTIZACION' : 'EMITIDA',
         cliente_id: data.cliente_id,
         titulo_servicio: data.titulo_servicio.trim(),
-        aplica_itbis: data.aplica_itbis,
+        aplica_itbis: aplicaItbisFinal,
         fecha_emision: data.fecha_emision,
         fecha_vencimiento:
           data.modo === 'COTIZACION'
@@ -322,7 +349,7 @@ function ConstructorContent() {
             descripcion: d.descripcion.trim(),
             cantidad: Math.round(cantidad * 100) / 100,
             precio_unitario: Math.round(precio * 100) / 100,
-            impuesto_linea: data.aplica_itbis
+            impuesto_linea: aplicaItbisFinal
               ? Math.round(cantidad * precio * 0.18 * 100) / 100
               : 0,
           };
@@ -344,9 +371,11 @@ function ConstructorContent() {
       toast.success(
         isE34
           ? `Nota de Crédito #${created.numero_factura || created.numero_comprobante || created.id} emitida con éxito.`
-          : data.modo === 'COTIZACION'
-            ? `Cotización #${created.numero_cotizacion || created.id} guardada con éxito.`
-            : `Factura Fiscal #${created.numero_factura || created.id} emitida con éxito.`,
+          : esProformaSubmit
+            ? `Factura Proforma #${created.numero_factura || created.id} emitida con éxito.`
+            : data.modo === 'COTIZACION'
+              ? `Cotización #${created.numero_cotizacion || created.id} guardada con éxito.`
+              : `Factura Fiscal #${created.numero_factura || created.id} emitida con éxito.`,
       );
 
       queryClient.invalidateQueries({ queryKey: ['facturas'] });
@@ -391,42 +420,60 @@ function ConstructorContent() {
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {isE34
                 ? 'Emisión de Nota de Crédito (E34)'
-                : 'Constructor de Cotizaciones & Facturas'}
+                : isProforma
+                  ? 'Emisión de Factura Proforma'
+                  : 'Constructor de Cotizaciones & Facturas'}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {isE34
                 ? 'Anule, rectifique o acredite operaciones fiscales emitidas vinculando el comprobante original según la Ley 32-23'
-                : 'Crea partidas personalizadas con cálculo en tiempo real y asistente de imprevistos'}
+                : isProforma
+                  ? 'Factura interna del sistema con secuencia normal de factura, sin llamar a la DGII y exenta de ITBIS'
+                  : 'Crea partidas personalizadas con cálculo en tiempo real y asistente de imprevistos'}
             </p>
           </div>
         </div>
 
         {/* Dynamic Mode Switcher with Ant Design Segmented */}
-        <div className="self-start sm:self-auto">
+        <div className="self-start sm:self-auto overflow-x-auto max-w-full">
           <Segmented
             value={
               isE34
                 ? 'NOTA_CREDITO_E34'
-                : watchModo === 'COTIZACION'
-                  ? 'COTIZACION'
-                  : 'FACTURA_DIRECTA'
+                : isProforma
+                  ? 'PROFORMA'
+                  : watchModo === 'COTIZACION'
+                    ? 'COTIZACION'
+                    : 'FACTURA_DIRECTA'
             }
             onChange={(val) => {
               if (val === 'COTIZACION') {
                 setValue('modo', 'COTIZACION');
-              } else if (val === 'FACTURA_DIRECTA') {
-                setValue('modo', 'FACTURA_DIRECTA');
-                if (tipoComprobanteWatch === 'E34') {
+                setValue('aplica_itbis', true);
+                if (tipoComprobanteWatch === 'PROFORMA' || tipoComprobanteWatch === 'E34') {
                   setValue('tipo_comprobante', 'E31');
                 }
+              } else if (val === 'FACTURA_DIRECTA') {
+                setValue('modo', 'FACTURA_DIRECTA');
+                setValue('aplica_itbis', true);
+                if (tipoComprobanteWatch === 'E34' || tipoComprobanteWatch === 'PROFORMA') {
+                  const def = selectedCliente?.tipo_comprobante_defecto;
+                  setValue('tipo_comprobante', def && def !== 'PROFORMA' ? def : 'E31');
+                }
+              } else if (val === 'PROFORMA') {
+                setValue('modo', 'FACTURA_DIRECTA');
+                setValue('tipo_comprobante', 'PROFORMA');
+                setValue('aplica_itbis', false);
               } else if (val === 'NOTA_CREDITO_E34') {
                 setValue('modo', 'FACTURA_DIRECTA');
                 setValue('tipo_comprobante', 'E34');
+                setValue('aplica_itbis', true);
               }
             }}
             options={[
-              { label: 'Modo Cotización', value: 'COTIZACION' },
-              { label: 'Factura Directa', value: 'FACTURA_DIRECTA' },
+              { label: 'Cotización', value: 'COTIZACION' },
+              { label: 'Factura Fiscal', value: 'FACTURA_DIRECTA' },
+              { label: 'Factura Proforma', value: 'PROFORMA' },
               { label: 'Nota de Crédito (E34)', value: 'NOTA_CREDITO_E34' },
             ]}
             className="font-bold p-1 bg-slate-200/80 shadow-inner"
@@ -540,14 +587,18 @@ function ConstructorContent() {
                     ? 'Parámetros de Cotización'
                     : isE34
                       ? 'Datos de Nota de Crédito'
-                      : 'Datos de Factura Fiscal'}
+                      : isProforma
+                        ? 'Datos de Factura Proforma'
+                        : 'Datos de Factura Fiscal'}
                 </label>
                 <span className="text-[11px] font-mono font-bold text-[#0066B3] bg-sky-50 px-2.5 py-0.5 border border-sky-200">
                   {watchModo === 'COTIZACION'
                     ? 'Documento Comercial'
                     : isE34
                       ? 'e-CF Tipo 34'
-                      : 'Documento Fiscal'}
+                      : isProforma
+                        ? 'Interna (Sin DGII)'
+                        : 'Documento Fiscal'}
                 </span>
               </div>
 
@@ -740,6 +791,21 @@ function ConstructorContent() {
                         <span className="truncate">Asignación automática</span>
                       </div>
                     </div>
+                  </div>
+                </div>
+              ) : isProforma ? (
+                /* Panel Informativo de Factura Proforma (Sin DGII, secuencia normal) */
+                <div className="p-4 bg-emerald-50/80 border border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-black uppercase tracking-wider text-emerald-900 flex items-center gap-2">
+                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px]">
+                        PROFORMA
+                      </span>
+                      <span>Factura Interna del Sistema (Sin transmisión a DGII)</span>
+                    </div>
+                    <p className="text-xs text-emerald-800 font-medium">
+                      Se asignará su número de factura en la secuencia normal ({secuenciaData?.siguiente || 'FAC-...'}), se registrará en cuentas por cobrar y cobros del sistema, sin consumir NCF ni aplicar ITBIS.
+                    </p>
                   </div>
                 </div>
               ) : (
@@ -1054,16 +1120,27 @@ function ConstructorContent() {
                 <span className="font-bold text-sm text-slate-900 truncate max-w-[280px] text-right">{formatDOP(subtotal)}</span>
               </div>
 
-              {/* ITBIS Obligatorio (18%) */}
+              {/* ITBIS */}
               <div className="flex items-center justify-between py-2 border-b border-slate-200 gap-2">
                 <span className="text-xs font-bold text-slate-800 font-sans flex items-center gap-2 shrink-0">
-                  <span className="px-1.5 py-0.5 bg-sky-100 text-[#0066B3] text-[10px] font-black uppercase">
-                    Obligatorio
-                  </span>
-                  ITBIS (18%):
+                  {isProforma ? (
+                    <>
+                      <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                        Exento
+                      </span>
+                      ITBIS:
+                    </>
+                  ) : (
+                    <>
+                      <span className="px-1.5 py-0.5 bg-sky-100 text-[#0066B3] text-[10px] font-black uppercase">
+                        Obligatorio
+                      </span>
+                      ITBIS (18%):
+                    </>
+                  )}
                 </span>
                 <span className="font-bold text-slate-900 font-mono truncate max-w-[280px] text-right">
-                  {formatDOP(itbisMonto)}
+                  {isProforma ? 'No aplica' : formatDOP(itbisMonto)}
                 </span>
               </div>
 
@@ -1090,14 +1167,18 @@ function ConstructorContent() {
                 className={
                   isE34
                     ? 'bg-amber-600 hover:bg-amber-700 font-bold'
-                    : 'bg-[#0066B3] hover:bg-[#004E8A] font-bold'
+                    : isProforma
+                      ? 'bg-emerald-600 hover:bg-emerald-700 font-bold'
+                      : 'bg-[#0066B3] hover:bg-[#004E8A] font-bold'
                 }
               >
                 {isE34
                   ? 'Emitir Nota de Crédito (E34)'
-                  : watchModo === 'COTIZACION'
-                    ? 'Guardar Cotización'
-                    : 'Emitir Factura Fiscal'}
+                  : isProforma
+                    ? 'Emitir Factura Proforma'
+                    : watchModo === 'COTIZACION'
+                      ? 'Guardar Cotización'
+                      : 'Emitir Factura Fiscal'}
               </Button>
             </div>
           </div>
@@ -1114,9 +1195,11 @@ function ConstructorContent() {
             <div className="text-[10px] uppercase font-bold text-slate-500 truncate">
               {isE34
                 ? 'Total Nota de Crédito'
-                : watchModo === 'COTIZACION'
-                  ? 'Total Cotización'
-                  : 'Total Factura'}
+                : isProforma
+                  ? 'Total Factura Proforma'
+                  : watchModo === 'COTIZACION'
+                    ? 'Total Cotización'
+                    : 'Total Factura'}
             </div>
             <div className="font-mono font-black text-sm sm:text-base text-slate-900 truncate">
               {formatDOP(totalCalculado)}

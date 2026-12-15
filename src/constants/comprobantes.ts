@@ -61,6 +61,20 @@ export const COMPROBANTES_SELECT_OPTIONS = [
   },
 ];
 
+/** Lista con opción Proforma (sin DGII) + e-CF DGII */
+export const COMPROBANTES_CON_PROFORMA_OPTIONS = [
+  {
+    label: 'Facturación Interna del Sistema (Sin DGII / Exenta ITBIS)',
+    options: [
+      {
+        value: 'PROFORMA',
+        label: 'PROFORMA - Factura Proforma (Sin DGII • Sin ITBIS)',
+      },
+    ],
+  },
+  ...COMPROBANTES_SELECT_OPTIONS,
+];
+
 /** Lista plana */
 export const COMPROBANTES_FLAT_OPTIONS = COMPROBANTES_ECF.map((item) => ({
   value: item.value,
@@ -118,6 +132,9 @@ export function getNombreComprobanteDoc(tipo?: string | null, ncf?: string | nul
   const t = (tipo || '').toUpperCase().trim();
   const num = (ncf || '').toUpperCase().trim();
 
+  if (t === 'PROFORMA') {
+    return 'Factura Proforma';
+  }
   if (t === 'E34' || num.startsWith('E34') || t === 'B04' || num.startsWith('B04')) {
     return 'Nota de Crédito';
   }
@@ -152,6 +169,9 @@ export function getTituloComprobanteDoc(tipo?: string | null, ncf?: string | nul
   const t = (tipo || '').toUpperCase().trim();
   const num = (ncf || '').toUpperCase().trim();
 
+  if (t === 'PROFORMA') {
+    return 'FACTURA PROFORMA';
+  }
   if (t === 'E34' || num.startsWith('E34') || t === 'B04' || num.startsWith('B04')) {
     return 'NOTA DE CRÉDITO';
   }

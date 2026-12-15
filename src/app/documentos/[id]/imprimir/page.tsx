@@ -177,9 +177,11 @@ function ImprimirContent() {
   }
 
   const isCotizacion = factura.estado === 'COTIZACION' || factura.estado === 'BORRADOR';
+  const isProforma = factura.tipo_comprobante === 'PROFORMA';
   const isPaid = factura.estado === 'PAGADA';
   const isEcf =
     !isCotizacion &&
+    !isProforma &&
     (Boolean(factura.numero_comprobante?.startsWith('E')) ||
       Boolean(factura.tipo_comprobante?.startsWith('E')) ||
       Boolean(factura.codigo_seguridad_dgii));
@@ -348,7 +350,7 @@ function ImprimirContent() {
                     ? factura.numero_cotizacion || factura.id
                     : factura.numero_factura || factura.id}
                 </div>
-                {!isCotizacion && (
+                {!isCotizacion && !isProforma && (
                   <div className="inline-block px-2.5 py-1 bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-slate-900 text-left sm:text-right">
                     <div>
                       {isEcf ? 'e-NCF: ' : 'NCF: '}
@@ -548,12 +550,12 @@ function ImprimirContent() {
 
                 <div className="flex justify-between py-0.5 border-b border-slate-200">
                   <span className="font-semibold text-slate-600 font-sans text-[11px]">
-                    ITBIS (18%):
+                    {factura.aplica_itbis ? 'ITBIS (18%):' : 'ITBIS:'}
                   </span>
                   <span className="font-bold text-slate-900">
                     {factura.aplica_itbis
                       ? formatDOP(factura.impuestos || Number(factura.subtotal) * 0.18)
-                      : 'Exento'}
+                      : 'No aplica'}
                   </span>
                 </div>
 

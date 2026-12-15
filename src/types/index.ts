@@ -288,6 +288,7 @@ export type GetFacturasParams = {
   fecha_hasta?: string;
   solo_pendientes?: boolean;
   excluir_anuladas?: boolean;
+  orden?: 'recientes' | 'antiguas';
 };
 
 export type SiguienteSecuenciaResponse = {
@@ -347,6 +348,13 @@ export type GetCobrosParams = {
   estado?: EstadoCobro;
   fecha_desde?: string;
   fecha_hasta?: string;
+  tipo_documento?: 'TODOS' | 'FISCAL' | 'PROFORMA';
+};
+
+export type GetResumenEconomicoParams = {
+  anio?: number;
+  cliente_id?: string;
+  tipo_documento?: 'TODOS' | 'FISCAL' | 'PROFORMA';
 };
 
 // -------------------------------------------------------------
@@ -359,6 +367,38 @@ export type DashboardKpis = {
   cantidad_facturas_por_cobrar: number;
   cantidad_facturas_vencidas: number;
   total_clientes_activos: number;
+};
+
+export type ResumenMensualEconomico = {
+  mes: number;
+  nombre_mes: string;
+  nombre_corto: string;
+  facturado_fiscal: number;
+  facturado_proforma: number;
+  notas_credito: number;
+  total_facturado: number;
+  total_cobrado: number;
+  saldo_pendiente: number;
+  cantidad_facturas: number;
+  cantidad_proformas: number;
+  cantidad_recibos: number;
+};
+
+export type ResumenEconomicoResponse = {
+  anio: number;
+  anios_disponibles: number[];
+  resumen_anual: {
+    total_facturado: number;
+    facturado_fiscal: number;
+    facturado_proforma: number;
+    total_cobrado: number;
+    saldo_pendiente: number;
+    cantidad_facturas: number;
+    cantidad_proformas: number;
+    cantidad_recibos: number;
+    porcentaje_recuperacion: number;
+  };
+  meses: ResumenMensualEconomico[];
 };
 
 // -------------------------------------------------------------
@@ -382,6 +422,8 @@ export type CreateServicioDto = {
   precio: number;
   activo?: boolean;
 };
+
+export type UpdateServicioDto = Partial<CreateServicioDto>;
 
 export type GetServiciosParams = {
   page?: number;

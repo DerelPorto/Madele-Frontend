@@ -21,8 +21,11 @@ import type {
   AsignarEquipoDto,
   GetEquiposParams,
   DashboardKpis,
+  ResumenEconomicoResponse,
+  GetResumenEconomicoParams,
   Servicio,
   CreateServicioDto,
+  UpdateServicioDto,
   GetServiciosParams,
   DatosEmpresa,
   PaginatedResponse,
@@ -454,6 +457,22 @@ export const mainService = {
         handleAxiosError(err, 'Error al obtener métricas del dashboard');
       }
     },
+
+    getResumenEconomico: async (
+      params?: number | GetResumenEconomicoParams,
+    ): Promise<ResumenEconomicoResponse> => {
+      try {
+        const queryParams =
+          typeof params === 'number' ? { anio: params } : params || undefined;
+        const res = await serverAxios.get<ResumenEconomicoResponse>(
+          '/dashboard/resumen-economico',
+          { params: queryParams },
+        );
+        return res.data;
+      } catch (err) {
+        handleAxiosError(err, 'Error al obtener resumen económico mensual y anual');
+      }
+    },
   },
 
   // ==========================================
@@ -486,6 +505,24 @@ export const mainService = {
         return res.data;
       } catch (err) {
         handleAxiosError(err, 'Error al registrar servicio');
+      }
+    },
+
+    update: async (id: string, data: UpdateServicioDto): Promise<Servicio> => {
+      try {
+        const res = await serverAxios.patch<Servicio>(`/servicios/${id}`, data);
+        return res.data;
+      } catch (err) {
+        handleAxiosError(err, `Error al actualizar servicio ${id}`);
+      }
+    },
+
+    remove: async (id: string): Promise<Servicio> => {
+      try {
+        const res = await serverAxios.delete<Servicio>(`/servicios/${id}`);
+        return res.data;
+      } catch (err) {
+        handleAxiosError(err, `Error al eliminar servicio ${id}`);
       }
     },
   },

@@ -14,7 +14,6 @@ import {
   PlusCircle,
   LayoutDashboard,
   ShieldCheck,
-  Sparkles,
   ChevronRight,
   ChevronDown,
   Receipt,
@@ -22,6 +21,8 @@ import {
   Hash,
   Lock,
   RotateCcw,
+  Wrench,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export function Sidebar() {
@@ -33,8 +34,8 @@ export function Sidebar() {
 
   const [ventasOpen, setVentasOpen] = useState(true);
 
-  const isVentasActive =
-    pathname.startsWith('/documentos');
+  const isVentasActive = pathname.startsWith('/documentos');
+  const tipoQuery = searchParams.get('tipo');
 
   const renderNavLinks = (onItemClick?: () => void) => (
     <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
@@ -43,10 +44,11 @@ export function Sidebar() {
         <Link
           href="/"
           onClick={() => onItemClick && onItemClick()}
-          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-bold transition-all ${pathname === '/'
-            ? 'bg-[#0066B3] text-white shadow-md'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-            }`}
+          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-bold transition-all ${
+            pathname === '/'
+              ? 'bg-[#0066B3] text-white shadow-md'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+          }`}
         >
           <LayoutDashboard className="w-4 h-4 shrink-0 text-sky-400" />
           <span className="flex-1">Panel Principal</span>
@@ -58,8 +60,9 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setVentasOpen(!ventasOpen)}
-          className={`w-full flex items-center justify-between px-3 py-2 text-[11px] font-black uppercase tracking-wider text-slate-300 hover:text-white bg-slate-900/60 border-l-2 ${isVentasActive ? 'border-l-[#0066B3] text-white' : 'border-l-slate-700'
-            }`}
+          className={`w-full flex items-center justify-between px-3 py-2 text-[11px] font-black uppercase tracking-wider text-slate-300 hover:text-white bg-slate-900/60 border-l-2 ${
+            isVentasActive ? 'border-l-[#0066B3] text-white' : 'border-l-slate-700'
+          }`}
         >
           <div className="flex items-center gap-2">
             <FileText className="w-3.5 h-3.5 text-[#0066B3]" />
@@ -81,26 +84,40 @@ export function Sidebar() {
               transition={{ duration: 0.2 }}
               className="space-y-0.5 pl-3 border-l border-slate-800/80 my-1 overflow-hidden"
             >
-              {/* 1. Nueva Cotización */}
+              {/* 1. Nueva Cotización / Factura */}
               <Link
                 href="/documentos/nuevo"
                 onClick={() => onItemClick && onItemClick()}
                 className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold transition-all ${
-                  pathname === '/documentos/nuevo' && searchParams.get('tipo') !== 'E34'
+                  pathname === '/documentos/nuevo' && !tipoQuery
                     ? 'bg-[#0066B3] text-white font-bold'
                     : 'text-amber-300 hover:text-white hover:bg-slate-800/40'
                 }`}
               >
                 <PlusCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                <span className="flex-1 truncate">Nueva Cotización</span>
+                <span className="flex-1 truncate">Nueva Cotización / Factura</span>
               </Link>
 
-              {/* 2. Nota de Crédito */}
+              {/* 2. Factura Proforma */}
+              <Link
+                href="/documentos/nuevo?tipo=PROFORMA"
+                onClick={() => onItemClick && onItemClick()}
+                className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold transition-all ${
+                  pathname === '/documentos/nuevo' && tipoQuery === 'PROFORMA'
+                    ? 'bg-[#0066B3] text-white font-bold'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40'
+                }`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                <span className="flex-1 truncate">Factura Proforma</span>
+              </Link>
+
+              {/* 3. Nota de Crédito */}
               <Link
                 href="/documentos/nuevo?tipo=E34"
                 onClick={() => onItemClick && onItemClick()}
                 className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold transition-all ${
-                  pathname === '/documentos/nuevo' && searchParams.get('tipo') === 'E34'
+                  pathname === '/documentos/nuevo' && tipoQuery === 'E34'
                     ? 'bg-[#0066B3] text-white font-bold'
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40'
                 }`}
@@ -109,7 +126,7 @@ export function Sidebar() {
                 <span className="flex-1 truncate">Nota de Crédito</span>
               </Link>
 
-              {/* 3. Bandeja General */}
+              {/* 4. Bandeja General */}
               <Link
                 href="/documentos"
                 onClick={() => onItemClick && onItemClick()}
@@ -136,34 +153,50 @@ export function Sidebar() {
         <Link
           href="/cobros"
           onClick={() => onItemClick && onItemClick()}
-          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${pathname.startsWith('/cobros')
-            ? 'bg-[#0066B3] text-white font-bold'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-            }`}
+          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${
+            pathname.startsWith('/cobros')
+              ? 'bg-[#0066B3] text-white font-bold'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+          }`}
         >
           <Receipt className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span className="flex-1">Cobros y Recibos</span>
+          <span className="flex-1">Cobros y Registros Económicos</span>
         </Link>
 
         <Link
           href="/clientes"
           onClick={() => onItemClick && onItemClick()}
-          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${pathname.startsWith('/clientes')
-            ? 'bg-[#0066B3] text-white font-bold'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-            }`}
+          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${
+            pathname.startsWith('/clientes')
+              ? 'bg-[#0066B3] text-white font-bold'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+          }`}
         >
           <Users className="w-4 h-4 shrink-0 text-sky-400" />
           <span className="flex-1">Directorio de Clientes</span>
         </Link>
 
         <Link
+          href="/servicios"
+          onClick={() => onItemClick && onItemClick()}
+          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${
+            pathname.startsWith('/servicios')
+              ? 'bg-[#0066B3] text-white font-bold'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+          }`}
+        >
+          <Wrench className="w-4 h-4 shrink-0 text-amber-400" />
+          <span className="flex-1">Catálogo de Servicios</span>
+        </Link>
+
+        <Link
           href="/secuencias-ncf"
           onClick={() => onItemClick && onItemClick()}
-          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${pathname.startsWith('/secuencias-ncf')
-            ? 'bg-[#0066B3] text-white font-bold'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-            }`}
+          className={`flex items-center gap-3 px-3 py-2.5 text-xs font-semibold transition-all ${
+            pathname.startsWith('/secuencias-ncf')
+              ? 'bg-[#0066B3] text-white font-bold'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+          }`}
         >
           <Hash className="w-4 h-4 shrink-0 text-purple-400" />
           <span className="flex-1">Secuencias NCF DGII</span>

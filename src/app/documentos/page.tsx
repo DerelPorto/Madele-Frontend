@@ -37,7 +37,14 @@ import {
 import { useToast } from '@/providers/ToastProvider';
 import { extractErrorMessage } from '@/lib/utils';
 
-type FilterTab = 'TODAS' | 'COTIZACION' | 'FACTURAS' | 'POR_COBRAR' | 'PAGADA' | 'NOTAS_CREDITO';
+type FilterTab =
+  | 'TODAS'
+  | 'COTIZACION'
+  | 'FACTURAS'
+  | 'PROFORMA'
+  | 'POR_COBRAR'
+  | 'PAGADA'
+  | 'NOTAS_CREDITO';
 
 function DocumentosContent() {
   const queryClient = useQueryClient();
@@ -98,7 +105,12 @@ function DocumentosContent() {
       list = list.filter(
         (f) =>
           (f.estado === 'EMITIDA' || f.estado === 'PAGADA_PARCIAL' || f.estado === 'PAGADA') &&
-          f.tipo_comprobante !== 'E34'
+          f.tipo_comprobante !== 'E34' &&
+          f.tipo_comprobante !== 'PROFORMA',
+      );
+    } else if (activeTab === 'PROFORMA') {
+      list = list.filter(
+        (f) => f.tipo_comprobante === 'PROFORMA' && f.estado !== 'ANULADA',
       );
     } else if (activeTab === 'POR_COBRAR') {
       list = list.filter(
@@ -202,6 +214,7 @@ function DocumentosContent() {
               { label: 'Todos los Documentos', value: 'TODAS' },
               { label: 'Cotizaciones', value: 'COTIZACION' },
               { label: 'Facturas Fiscales', value: 'FACTURAS' },
+              { label: 'Proformas', value: 'PROFORMA' },
               { label: 'Por Cobrar', value: 'POR_COBRAR' },
               { label: 'Pagadas', value: 'PAGADA' },
               { label: 'Notas de Crédito (E34)', value: 'NOTAS_CREDITO' },
@@ -287,12 +300,18 @@ function DocumentosContent() {
                               {doc.numero_factura || `FAC-${doc.id}`}
                             </div>
                           )}
-                          {doc.numero_comprobante && (
+                          {doc.tipo_comprobante === 'PROFORMA' ? (
+                            <div className="pt-0.5">
+                              <Tag color="cyan" className="font-bold text-[10px] uppercase px-1.5 py-0 m-0">
+                                Proforma
+                              </Tag>
+                            </div>
+                          ) : doc.numero_comprobante ? (
                             <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500 font-medium">
                               <span>NCF: {doc.numero_comprobante}</span>
                               <EstadoDgiiBadge estado={doc.estado_dgii} />
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       </td>
 

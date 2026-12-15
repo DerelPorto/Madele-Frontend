@@ -16,6 +16,11 @@ export async function GET(request: NextRequest) {
     const estado = (searchParams.get('estado') as EstadoCobro) || undefined;
     const fecha_desde = searchParams.get('fecha_desde') || undefined;
     const fecha_hasta = searchParams.get('fecha_hasta') || undefined;
+    const tipoParam = searchParams.get('tipo_documento');
+    const tipo_documento =
+      tipoParam === 'FISCAL' || tipoParam === 'PROFORMA' || tipoParam === 'TODOS'
+        ? tipoParam
+        : undefined;
 
     const result = await mainService.cobros.findAll({
       page,
@@ -27,6 +32,7 @@ export async function GET(request: NextRequest) {
       estado,
       fecha_desde,
       fecha_hasta,
+      tipo_documento,
     });
 
     return NextResponse.json(result);

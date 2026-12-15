@@ -17,6 +17,12 @@ export async function GET(request: NextRequest) {
     const solo_pendientesParam = searchParams.get('solo_pendientes');
     const solo_pendientes =
       solo_pendientesParam !== null ? solo_pendientesParam === 'true' : undefined;
+    const excluir_anuladasParam = searchParams.get('excluir_anuladas');
+    const excluir_anuladas =
+      excluir_anuladasParam !== null ? excluir_anuladasParam === 'true' : undefined;
+    const ordenParam = searchParams.get('orden');
+    const orden =
+      ordenParam === 'antiguas' || ordenParam === 'recientes' ? ordenParam : undefined;
 
     const result = await mainService.facturas.findAll({
       page,
@@ -27,9 +33,9 @@ export async function GET(request: NextRequest) {
       fecha_desde,
       fecha_hasta,
       solo_pendientes,
+      excluir_anuladas,
+      orden,
     });
-    // console.log('--------------------', result);
-
 
     return NextResponse.json(result);
   } catch (error) {

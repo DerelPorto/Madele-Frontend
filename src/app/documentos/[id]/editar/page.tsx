@@ -85,6 +85,7 @@ function EditarContent() {
 
   const isCotizacion =
     factura?.estado === 'COTIZACION' || factura?.estado === 'BORRADOR';
+  const isProforma = factura?.tipo_comprobante === 'PROFORMA';
 
   const {
     control,
@@ -141,7 +142,7 @@ function EditarContent() {
         fecha_emision: factura.fecha_emision?.split('T')[0] || '',
         fecha_vencimiento: factura.fecha_vencimiento?.split('T')[0] || '',
         titulo_servicio: factura.titulo_servicio || '',
-        aplica_itbis: true,
+        aplica_itbis: factura.tipo_comprobante === 'PROFORMA' ? false : true,
         notas: factura.notas || '',
         detalles: (factura.factura_detalles || []).map((d) => ({
           descripcion: d.descripcion,
@@ -154,14 +155,14 @@ function EditarContent() {
 
   const selectedCliente = clientesData?.data?.find((c) => c.id === watchClienteId);
 
-  // Live Subtotal Calculation (ITBIS obligatorio 18%)
+  // Live Subtotal Calculation (Proforma exenta de ITBIS; demás documentos 18%)
   const subtotal = (watchDetalles || []).reduce((acc, row) => {
     const qty = Number(row?.cantidad) || 0;
     const price = Number(row?.precio_unitario) || 0;
     return acc + qty * price;
   }, 0);
 
-  const itbisMonto = Math.round(subtotal * 0.18 * 100) / 100;
+  const itbisMonto = isProforma ? 0 : Math.round(subtotal * 0.18 * 100) / 100;
   const totalCalculado = subtotal + itbisMonto;
 
   const handleAgregarImprevistos = () => {
@@ -200,7 +201,7 @@ function EditarContent() {
           cliente_id: data.cliente_id,
           numero_cotizacion: data.numero_cotizacion?.trim(),
           titulo_servicio: data.titulo_servicio.trim(),
-          aplica_itbis: data.aplica_itbis,
+          aplica_itbis: !isProforma,
           fecha_emision: data.fecha_emision,
           fecha_vencimiento: data.fecha_vencimiento,
           notas: data.notas?.trim() || undefined,
@@ -212,7 +213,7 @@ function EditarContent() {
               descripcion: d.descripcion.trim(),
               cantidad: Math.round(cantidad * 100) / 100,
               precio_unitario: Math.round(precio * 100) / 100,
-              impuesto_linea: data.aplica_itbis
+              impuesto_linea: !isProforma
                 ? Math.round(cantidad * precio * 0.18 * 100) / 100
                 : 0,
             };
@@ -654,17 +655,25 @@ function EditarContent() {
             <div className="flex items-center justify-between p-3.5 bg-slate-100/70 rounded-2xl">
               <div>
                 <span className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-1.5 py-0.5 rounded bg-sky-100 text-[#0066B3] text-[10px] font-black uppercase">
-                    Obligatorio
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase ${
+                      isProforma
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-sky-100 text-[#0066B3]'
+                    }`}
+                  >
+                    {isProforma ? 'Exento' : 'Obligatorio'}
                   </span>
-                  ITBIS (18%)
+                  {isProforma ? 'ITBIS (Proforma)' : 'ITBIS (18%)'}
                 </span>
                 <span className="text-[11px] text-slate-500">
-                  Aplicado obligatoriamente por normativa fiscal
+                  {isProforma
+                    ? 'Las facturas Proforma no aplican ITBIS'
+                    : 'Aplicado obligatoriamente por normativa fiscal'}
                 </span>
               </div>
               <span className="font-mono font-bold text-slate-900 text-sm">
-                {formatDOP(itbisMonto)}
+                {isProforma ? 'No aplica' : formatDOP(itbisMonto)}
               </span>
             </div>
 
@@ -674,8 +683,10 @@ function EditarContent() {
                 <span className="font-bold text-slate-900 truncate max-w-[280px] text-right">{formatDOP(subtotal)}</span>
               </div>
               <div className="flex justify-between items-center text-slate-600 gap-2">
-                <span className="shrink-0">ITBIS (18%):</span>
-                <span className="font-bold text-slate-900 truncate max-w-[280px] text-right">{formatDOP(itbisMonto)}</span>
+                <span className="shrink-0">{isProforma ? 'ITBIS:' : 'ITBIS (18%):'}</span>
+                <span className="font-bold text-slate-900 truncate max-w-[280px] text-right">
+                  {isProforma ? 'No aplica' : formatDOP(itbisMonto)}
+                </span>
               </div>
               <div className="flex justify-between items-center text-base font-extrabold text-slate-950 pt-2 border-t border-slate-200 gap-2">
                 <span className="shrink-0">Total:</span>

@@ -22,8 +22,11 @@ import type {
   AsignarEquipoDto,
   GetEquiposParams,
   DashboardKpis,
+  ResumenEconomicoResponse,
+  GetResumenEconomicoParams,
   Servicio,
   CreateServicioDto,
+  UpdateServicioDto,
   GetServiciosParams,
   DatosEmpresa,
   PaginatedResponse,
@@ -257,6 +260,18 @@ export const clientApi = {
     return res.data;
   },
 
+  getResumenEconomico: async (
+    params?: number | GetResumenEconomicoParams,
+  ): Promise<ResumenEconomicoResponse> => {
+    const queryParams =
+      typeof params === 'number' ? { anio: params } : params || undefined;
+    const res = await clientAxios.get<ResumenEconomicoResponse>(
+      '/dashboard/resumen-economico',
+      { params: queryParams },
+    );
+    return res.data;
+  },
+
   // Servicios
   getServicios: async (params?: GetServiciosParams): Promise<PaginatedResponse<Servicio>> => {
     const res = await clientAxios.get<PaginatedResponse<Servicio>>('/servicios', { params });
@@ -270,6 +285,16 @@ export const clientApi = {
 
   createServicio: async (data: CreateServicioDto): Promise<Servicio> => {
     const res = await clientAxios.post<Servicio>('/servicios', data);
+    return res.data;
+  },
+
+  updateServicio: async (id: string, data: UpdateServicioDto): Promise<Servicio> => {
+    const res = await clientAxios.patch<Servicio>(`/servicios/${id}`, data);
+    return res.data;
+  },
+
+  deleteServicio: async (id: string): Promise<Servicio> => {
+    const res = await clientAxios.delete<Servicio>(`/servicios/${id}`);
     return res.data;
   },
 
@@ -331,6 +356,14 @@ export function useDashboardKpis() {
   return useQuery({
     queryKey: ['dashboard-kpis'],
     queryFn: () => clientApi.getDashboardKpis(),
+    refetchInterval: 30000,
+  });
+}
+
+export function useResumenEconomico(params?: number | GetResumenEconomicoParams) {
+  return useQuery({
+    queryKey: ['resumen-economico', params],
+    queryFn: () => clientApi.getResumenEconomico(params),
     refetchInterval: 30000,
   });
 }
@@ -449,6 +482,7 @@ export function useCreateFactura() {
       queryClient.invalidateQueries({ queryKey: ['clientes'] });
       queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
       queryClient.invalidateQueries({ queryKey: ['siguiente-secuencia'] });
     },
   });
@@ -463,6 +497,7 @@ export function useUpdateFactura() {
       queryClient.invalidateQueries({ queryKey: ['facturas'] });
       queryClient.invalidateQueries({ queryKey: ['factura', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
     },
   });
 }
@@ -478,6 +513,7 @@ export function useConvertirFactura() {
       queryClient.invalidateQueries({ queryKey: ['clientes'] });
       queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
       queryClient.invalidateQueries({ queryKey: ['siguiente-secuencia'] });
     },
   });
@@ -494,6 +530,7 @@ export function useAnularFactura() {
       queryClient.invalidateQueries({ queryKey: ['clientes'] });
       queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
     },
   });
 }
@@ -531,6 +568,7 @@ export function useCreateCobro() {
       queryClient.invalidateQueries({ queryKey: ['clientes'] });
       queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
       queryClient.invalidateQueries({ queryKey: ['siguiente-recibo'] });
     },
   });
@@ -547,6 +585,7 @@ export function useAnularCobro() {
       queryClient.invalidateQueries({ queryKey: ['clientes'] });
       queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['resumen-economico'] });
     },
   });
 }
@@ -587,6 +626,28 @@ export function useCreateServicio() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateServicioDto) => clientApi.createServicio(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['servicios'] });
+    },
+  });
+}
+
+export function useUpdateServicio() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateServicioDto }) =>
+      clientApi.updateServicio(id, data),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['servicios'] });
+      queryClient.invalidateQueries({ queryKey: ['servicio', variables.id] });
+    },
+  });
+}
+
+export function useDeleteServicio() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => clientApi.deleteServicio(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['servicios'] });
     },
