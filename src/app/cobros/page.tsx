@@ -1013,16 +1013,26 @@ function CobrosContent() {
               </strong>
             </div>
 
-            <Tooltip title="Descargar recibos filtrados en formato Excel / CSV">
-              <Button
-                size="small"
-                icon={<DownloadOutlined />}
+            <Tooltip
+              title={
+                filteredCobros.length === 0
+                  ? 'No hay recibos en el filtro actual para exportar'
+                  : 'Descargar recibos filtrados en formato Excel / CSV'
+              }
+            >
+              <button
+                type="button"
                 disabled={filteredCobros.length === 0}
                 onClick={handleExportarCsv}
-                className="font-bold text-xs bg-slate-800 text-white border-slate-700 hover:bg-slate-700"
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold border transition-colors ${
+                  filteredCobros.length === 0
+                    ? 'bg-slate-800/80 text-slate-300 border-slate-600 opacity-70 cursor-not-allowed'
+                    : 'bg-[#0066B3] hover:bg-[#005494] text-white border-sky-400/40 cursor-pointer shadow-sm'
+                }`}
               >
-                Exportar CSV
-              </Button>
+                <DownloadOutlined />
+                <span>Exportar CSV</span>
+              </button>
             </Tooltip>
           </div>
         </div>
