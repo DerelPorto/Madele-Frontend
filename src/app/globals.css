@@ -230,6 +230,11 @@
   .app-mesh-bg {
     background: #ffffff !important;
     background-image: none !important;
+    display: block !important;
+  }
+
+  .app-mesh-bg > div {
+    display: block !important;
   }
 
   .no-print {
@@ -241,6 +246,7 @@
   }
 
   .print-page {
+    display: block !important;
     box-shadow: none !important;
     border: none !important;
     max-width: 100% !important;
@@ -252,6 +258,19 @@
   }
 
   .avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tbody tr {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }

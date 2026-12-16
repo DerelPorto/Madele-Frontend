@@ -226,7 +226,7 @@ function ImprimirContent() {
   const cliente = factura.clientes;
 
   return (
-    <div className="min-h-screen bg-slate-100 p-2 sm:p-6 flex flex-col items-center print:bg-white print:p-0">
+    <div className="min-h-screen bg-slate-100 p-2 sm:p-6 flex flex-col items-center print:block print:min-h-0 print:bg-white print:p-0">
       {/* Top Floating Action Bar (Hidden in Print) */}
       <div className="w-full max-w-[850px] mb-5 flex flex-wrap items-center justify-between gap-3 no-print bg-white/95 backdrop-blur-md p-3.5 sm:p-4 shadow-lg border border-slate-200">
         <div className="flex items-center gap-3">
@@ -305,8 +305,8 @@ function ImprimirContent() {
       </div>
 
       {/* Official MADELES Printable Sheet (Standard Letter Format) */}
-      <div className="w-full flex justify-center pb-8 print:p-0 print:pb-0">
-        <div className="print-page w-full max-w-[850px] bg-white text-slate-900 shadow-xl p-6 sm:p-10 relative flex flex-col justify-between border border-slate-200 print:shadow-none print:border-none print:p-0">
+      <div className="w-full flex justify-center pb-8 print:block print:p-0 print:pb-0">
+        <div className="print-page w-full max-w-[850px] bg-white text-slate-900 shadow-xl p-6 sm:p-10 relative flex flex-col justify-between border border-slate-200 print:block print:shadow-none print:border-none print:p-0">
           {/* Paid Stamp */}
           {isPaid && (
             <div className="absolute right-8 top-44 border-4 border-emerald-600/35 text-emerald-700/40 font-black text-3xl uppercase px-5 py-1.5 rotate-[-12deg] pointer-events-none select-none">
@@ -454,8 +454,8 @@ function ImprimirContent() {
             </div>
 
             {/* 4. Detail Lines Table */}
-            <div className="overflow-hidden border border-slate-200 avoid-break">
-              <table className="w-full text-left text-xs">
+            <div className="overflow-hidden print:overflow-visible border border-slate-200 print:border-none">
+              <table className="w-full text-left text-xs print:border print:border-slate-200">
                 <thead className="bg-white text-slate-900 border-b-2 border-slate-900 font-extrabold uppercase text-[10px] tracking-wider">
                   <tr>
                     <th className="py-2.5 px-3 text-center w-14 border-r border-slate-200">CANT.</th>
@@ -473,7 +473,7 @@ function ImprimirContent() {
                     return (
                       <tr
                         key={item.id || idx}
-                        className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}
+                        className={`avoid-break ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}
                       >
                         <td className="py-2 px-3 text-center font-mono font-bold text-slate-900">
                           {qty}
